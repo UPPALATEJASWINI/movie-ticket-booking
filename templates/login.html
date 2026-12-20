@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap {
+    max-width: 440px;
+    margin: 46px auto 0;
+  }
+
+  .auth-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--bg-primary);
+    padding: 5px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 22px;
+  }
+
+  .tab-btn {
+    padding: 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+  }
+
+  .demo-note {
+    margin-top: 18px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:20px;">
+        <h1 style="font-size:1.55rem;font-weight:800;">Welcome to Movie Magic</h1>
+        <p style="font-size:0.88rem;color:var(--text-secondary);">Sign in for faster checkout and instant ticket lookup</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="tab-btn {% if active_tab != 'register' %}active{% endif %}" onclick="switchTab('login', this)">Sign In</button>
+        <button type="button" class="tab-btn {% if active_tab == 'register' %}active{% endif %}" onclick="switchTab('register', this)">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" method="POST" action="{{ url_for('login') }}" style="{% if active_tab == 'register' %}display:none;{% endif %}">
+        <input type="hidden" name="action" value="login" />
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" name="email" class="form-input" required placeholder="demo@moviemagic.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" name="password" class="form-input" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In →</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" method="POST" action="{{ url_for('login') }}" style="{% if active_tab != 'register' %}display:none;{% endif %}">
+        <input type="hidden" name="action" value="register" />
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" name="name" class="form-input" required placeholder="Alex Rivera" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" name="email" class="form-input" required placeholder="alex@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="regPhone">Mobile Number</label>
+          <input type="tel" id="regPhone" name="phone" class="form-input" placeholder="+91 98765 43210" />
+        </div>
+        <div class="form-group">
+          <label for="regPass">Password</label>
+          <input type="password" id="regPass" name="password" class="form-input" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Account →</button>
+      </form>
+
+      <div class="demo-note">
+        <strong>Demo Credentials (Local Mode):</strong><br />
+        User: <code>demo@moviemagic.com</code> / <code>demo123</code><br />
+        Admin: <code>admin@moviemagic.com</code> / <code>admin123</code>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
+    document.getElementById("registerForm").style.display = tab === "register" ? "block" : "none";
+  }
+</script>
+{% endblock %}

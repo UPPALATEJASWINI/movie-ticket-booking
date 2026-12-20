@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% block title %}Admin & AWS Console — Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-head {
+    padding: 28px 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .stat-value {
+    font-size: 1.7rem;
+    font-weight: 800;
+    margin-top: 6px;
+  }
+
+  .aws-panel {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(168, 85, 247, 0.08));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 26px;
+  }
+
+  .aws-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .aws-chip {
+    background: rgba(9, 11, 18, 0.65);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 0.84rem;
+  }
+
+  .forms-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-bottom: 28px;
+  }
+
+  .panel-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px;
+  }
+
+  .panel-card h2 {
+    font-size: 1.15rem;
+    margin-bottom: 16px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  th, td {
+    padding: 12px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 860px) {
+    .forms-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="admin-head">
+    <div>
+      <h1 style="font-size:1.75rem;font-weight:800;">Admin &amp; AWS Operations</h1>
+      <p style="color:var(--text-secondary);font-size:0.9rem;">Manage catalog, seed Amazon DynamoDB tables, and inspect bookings.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin_seed') }}">
+      <button type="submit" class="btn btn-primary">🌱 Seed Sample Movies &amp; Showtimes</button>
+    </form>
+  </div>
+
+  <!-- AWS Connectivity Status -->
+  <section class="aws-panel">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+      <div>
+        <strong style="font-size:1rem;">☁️ AWS Integration Status:</strong>
+        <span style="margin-left:8px;color:{% if aws_connected %}var(--emerald){% else %}var(--gold){% endif %};font-weight:600;">
+          {{ storage_mode }}
+        </span>
+      </div>
+      <div style="font-size:0.84rem;color:var(--text-secondary);">
+        Amazon SNS: <strong style="color:{% if sns_connected %}var(--emerald){% else %}var(--gold){% endif %};">
+          {% if sns_connected %}Active{% else %}Topic ARN Not Configured (Logged Locally){% endif %}
+        </strong>
+      </div>
+    </div>
+
+    <div class="aws-grid">
+      <div class="aws-chip">
+        <div style="color:var(--text-muted);font-size:0.74rem;">USERS TABLE</div>
+        <strong>{{ table_names.users }}</strong>
+        <div style="color:var(--sky);font-size:0.78rem;">PK: <code>email</code> (String)</div>
+      </div>
+      <div class="aws-chip">
+        <div style="color:var(--text-muted);font-size:0.74rem;">MOVIES TABLE</div>
+        <strong>{{ table_names.movies }}</strong>
+        <div style="color:var(--sky);font-size:0.78rem;">PK: <code>movie_id</code> (String)</div>
+      </div>
+      <div class="aws-chip">
+        <div style="color:var(--text-muted);font-size:0.74rem;">SHOWTIMES TABLE</div>
+        <strong>{{ table_names.showtimes }}</strong>
+        <div style="color:var(--sky);font-size:0.78rem;">PK: <code>showtime_id</code> (String)</div>
+      </div>
+      <div class="aws-chip">
+        <div style="color:var(--text-muted);font-size:0.74rem;">BOOKINGS TABLE</div>
+        <strong>{{ table_names.bookings }}</strong>
+        <div style="color:var(--sky);font-size:0.78rem;">PK: <code>booking_id</code> (String)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Metrics -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Movies</div>
+      <div class="stat-value">{{ stats.total_movies }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Showtimes</div>
+      <div class="stat-value">{{ stats.total_showtimes }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Confirmed Bookings</div>
+      <div class="stat-value" style="color:var(--sky);">{{ stats.total_bookings }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tickets Sold</div>
+      <div class="stat-value">{{ stats.total_tickets }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Revenue</div>
+      <div class="stat-value" style="color:var(--emerald);">₹{{ stats.total_revenue }}</div>
+    </div>
+  </section>
+
+  <!-- Add Movie & Showtime Forms -->
+  <section class="forms-grid">
+    <div class="panel-card">
+      <h2>🎬 Add New Movie</h2>
+      <form method="POST" action="{{ url_for('admin_add_movie') }}">
+        <div class="form-group">
+          <label>Movie Title</label>
+          <input type="text" name="title" class="form-input" required placeholder="e.g. Quantum Drift" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Genre</label>
+            <input type="text" name="genre" class="form-input" value="Sci-Fi" />
+          </div>
+          <div class="form-group">
+            <label>Language</label>
+            <input type="text" name="language" class="form-input" value="English" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Duration (mins)</label>
+            <input type="number" name="duration_mins" class="form-input" value="135" />
+          </div>
+          <div class="form-group">
+            <label>Base Price (₹)</label>
+            <input type="number" name="base_price" class="form-input" value="200" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Rating</label>
+            <input type="text" name="rating" class="form-input" value="8.7" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status" class="form-input">
+              <option value="now_showing">Now Showing</option>
+              <option value="coming_soon">Coming Soon</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="2" class="form-input" placeholder="Short synopsis..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Movie to Database</button>
+      </form>
+    </div>
+
+    <div class="panel-card">
+      <h2>🕒 Schedule Showtime</h2>
+      <form method="POST" action="{{ url_for('admin_add_showtime') }}">
+        <div class="form-group">
+          <label>Select Movie</label>
+          <select name="movie_id" class="form-input" required>
+            {% for m in movies %}
+              <option value="{{ m.movie_id }}">{{ m.title }} ({{ m.language }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Theater Name</label>
+            <input type="text" name="theater_name" class="form-input" required placeholder="CineMagic IMAX Arena" />
+          </div>
+          <div class="form-group">
+            <label>Screen &amp; Format</label>
+            <input type="text" name="screen_name" class="form-input" value="Screen 1" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Show Date</label>
+            <input type="date" name="show_date" class="form-input" value="2026-12-21" />
+          </div>
+          <div class="form-group">
+            <label>Show Time</label>
+            <input type="text" name="show_time" class="form-input" value="07:30 PM" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Format</label>
+            <select name="format" class="form-input">
+              <option value="2D">2D</option>
+              <option value="IMAX 3D">IMAX 3D</option>
+              <option value="Dolby Atmos">Dolby Atmos</option>
+              <option value="4DX">4DX</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input type="text" name="location" class="form-input" value="Downtown Mall" />
+          </div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="form-group">
+            <label>Classic (₹)</label>
+            <input type="number" name="price_classic" class="form-input" value="180" />
+          </div>
+          <div class="form-group">
+            <label>Premium (₹)</label>
+            <input type="number" name="price_premium" class="form-input" value="260" />
+          </div>
+          <div class="form-group">
+            <label>VIP (₹)</label>
+            <input type="number" name="price_vip" class="form-input" value="420" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Publish Showtime</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Recent Bookings Table -->
+  <section class="panel-card">
+    <h2>🎟️ Recent Bookings</h2>
+    {% if bookings %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Customer</th>
+              <th>Movie</th>
+              <th>Showtime</th>
+              <th>Seats</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+              <tr>
+                <td style="font-family:monospace;color:var(--gold);">{{ b.booking_id }}</td>
+                <td>{{ b.user_name }}<br /><span style="font-size:0.78rem;color:var(--text-muted);">{{ b.user_email }}</span></td>
+                <td>{{ b.movie_title }}</td>
+                <td>{{ b.show_date }} &bull; {{ b.show_time }}</td>
+                <td>{{ b.seats | join(', ') }}</td>
+                <td><strong>₹{{ b.total_amount }}</strong></td>
+                <td>
+                  <span style="color:{% if b.payment_status == 'CONFIRMED' %}var(--emerald){% else %}#fca5a5{% endif %};font-weight:700;">
+                    {{ b.payment_status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--text-secondary);font-size:0.9rem;">No bookings recorded yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

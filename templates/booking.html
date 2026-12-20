@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+{% block title %}Select Seats — {{ movie.title }} | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .booking-header {
+    padding: 24px 0 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .booking-header h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+  }
+
+  .show-meta {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+
+  .booking-layout {
+    display: grid;
+    grid-template-columns: 1.5fr 0.95fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .theater-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    overflow-x: auto;
+  }
+
+  /* Smart Pick Bar */
+  .smart-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    margin-bottom: 22px;
+  }
+
+  .smart-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .smart-select {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 0.85rem;
+  }
+
+  /* Screen curve */
+  .screen-wrap {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .screen-arc {
+    height: 14px;
+    max-width: 440px;
+    margin: 0 auto 8px;
+    border-top: 4px solid var(--sky);
+    border-radius: 50% / 100% 100% 0 0;
+    box-shadow: 0 -6px 24px rgba(56, 189, 248, 0.45);
+  }
+
+  .screen-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  /* Seat Map */
+  .seat-map {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 540px;
+  }
+
+  .tier-divider {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 8px 0 2px;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 4px;
+  }
+
+  .seat-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .row-label {
+    width: 24px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .aisle-gap {
+    width: 22px;
+  }
+
+  .seat-btn {
+    width: 34px;
+    height: 32px;
+    border-radius: 7px 7px 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: grid;
+    place-items: center;
+  }
+
+  .seat-btn.tier-vip {
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.07);
+    color: #fde68a;
+  }
+
+  .seat-btn.tier-premium {
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .seat-btn:hover:not(:disabled) {
+    transform: scale(1.08);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .seat-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .seat-btn:disabled {
+    background: rgba(100, 116, 139, 0.22);
+    border-color: transparent;
+    color: rgba(148, 163, 184, 0.32);
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .legend-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  /* Summary Panel */
+  .summary-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    position: sticky;
+    top: 88px;
+  }
+
+  .summary-panel h2 {
+    font-size: 1.2rem;
+    margin-bottom: 16px;
+  }
+
+  .selected-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 36px;
+    margin-bottom: 16px;
+  }
+
+  .seat-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .price-rows {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+  }
+
+  .price-row.total {
+    color: var(--text-primary);
+    font-size: 1.12rem;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+
+  .form-group {
+    margin-bottom: 13px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+  }
+
+  .alert-box {
+    display: none;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.4);
+    color: #fda4af;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 960px) {
+    .booking-layout {
+      grid-template-columns: 1fr;
+    }
+    .summary-panel {
+      position: static;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="booking-header">
+    <div>
+      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" style="font-size:0.86rem;color:var(--text-secondary);">← Change Showtime</a>
+      <h1>{{ movie.title }} <span style="font-size:0.95rem;color:var(--sky);font-weight:600;">({{ showtime.format }})</span></h1>
+      <div class="show-meta">
+        🏛️ {{ showtime.theater_name }} &bull; {{ showtime.screen_name }} &bull; 📅 {{ showtime.show_date }} at 🕒 {{ showtime.show_time }}
+      </div>
+    </div>
+  </div>
+
+  <div class="booking-layout">
+    <!-- Left: Interactive Seat Map -->
+    <div class="theater-panel">
+      <div class="smart-bar">
+        <div style="font-size:0.88rem;">
+          <strong>✨ Smart Seat Assistant:</strong> Auto-select best available adjacent seats
+        </div>
+        <div class="smart-controls">
+          <select id="smartCount" class="smart-select">
+            <option value="1">1 Ticket</option>
+            <option value="2" selected>2 Tickets</option>
+            <option value="3">3 Tickets</option>
+            <option value="4">4 Tickets</option>
+            <option value="5">5 Tickets</option>
+            <option value="6">6 Tickets</option>
+          </select>
+          <select id="smartTier" class="smart-select">
+            <option value="premium">Best Center (Premium)</option>
+            <option value="vip">VIP Recliner</option>
+            <option value="classic">Budget (Classic)</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="smartPickSeats()">Auto-Pick</button>
+        </div>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="screen-arc"></div>
+        <div class="screen-label">All eyes this way &bull; Cinema Screen</div>
+      </div>
+
+      <div class="seat-map" id="seatMap">
+        {% for row_obj in seat_grid %}
+          {% if row_obj.row == 'A' %}
+            <div class="tier-divider"><span>Classic Zone</span><span>₹{{ showtime.price_classic }}</span></div>
+          {% elif row_obj.row == 'C' %}
+            <div class="tier-divider"><span>Premium Center Zone</span><span>₹{{ showtime.price_premium }}</span></div>
+          {% elif row_obj.row == 'G' %}
+            <div class="tier-divider"><span style="color:var(--gold);">VIP Recliner Loungers</span><span style="color:var(--gold);">₹{{ showtime.price_vip }}</span></div>
+          {% endif %}
+
+          <div class="seat-row">
+            <span class="row-label">{{ row_obj.row }}</span>
+            {% for seat in row_obj.seats %}
+              {% if seat.col == 7 %}
+                <span class="aisle-gap"></span>
+              {% endif %}
+              <button
+                type="button"
+                class="seat-btn tier-{{ seat.tier }}"
+                data-code="{{ seat.code }}"
+                data-price="{{ seat.price }}"
+                data-tier="{{ seat.tier }}"
+                data-row="{{ row_obj.row }}"
+                data-col="{{ seat.col }}"
+                {% if seat.is_booked %}disabled title="Already Booked"{% else %}onclick="toggleSeat(this)" title="{{ seat.code }} - ₹{{ seat.price }}"{% endif %}
+              >
+                {{ seat.col }}
+              </button>
+            {% endfor %}
+            <span class="row-label">{{ row_obj.row }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <span class="legend-box" style="background:rgba(255,255,255,0.05);"></span> Available
+        </div>
+        <div class="legend-item">
+          <span class="legend-box" style="background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.5);"></span> VIP Recliner
+        </div>
+        <div class="legend-item">
+          <span class="legend-box" style="background:var(--accent);border-color:var(--accent);"></span> Selected
+        </div>
+        <div class="legend-item">
+          <span class="legend-box" style="background:rgba(100,116,139,0.25);border-color:transparent;"></span> Booked
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Booking Summary & Checkout Form -->
+    <aside class="summary-panel">
+      <h2>Booking Summary</h2>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Selected Seats</div>
+      <div class="selected-badges" id="selectedBadges">
+        <span style="font-size:0.86rem;color:var(--text-muted);">Tap seats on the left to select</span>
+      </div>
+
+      <div class="price-rows">
+        <div class="price-row">
+          <span>Tickets (<span id="ticketCount">0</span>)</span>
+          <span>₹<span id="subtotalAmount">0</span></span>
+        </div>
+        <div class="price-row">
+          <span>Convenience Fee (₹{{ convenience_fee }}/ticket)</span>
+          <span>₹<span id="feeAmount">0</span></span>
+        </div>
+        <div class="price-row total">
+          <span>Total Payable</span>
+          <span>₹<span id="totalAmount">0</span></span>
+        </div>
+      </div>
+
+      <div id="bookingError" class="alert-box"></div>
+
+      <form id="bookingForm" onsubmit="submitBooking(event)">
+        <div class="form-group">
+          <label for="userName">Full Name</label>
+          <input
+            type="text"
+            id="userName"
+            class="form-input"
+            required
+            placeholder="e.g. Alex Rivera"
+            value="{{ current_user.name if current_user else '' }}"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="userEmail">Email Address (For Ticket &amp; SNS Alert)</label>
+          <input
+            type="email"
+            id="userEmail"
+            class="form-input"
+            required
+            placeholder="e.g. alex@example.com"
+            value="{{ current_user.email if current_user else '' }}"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="userPhone">Mobile Number</label>
+          <input
+            type="tel"
+            id="userPhone"
+            class="form-input"
+            placeholder="+91 98765 43210"
+            value="{{ current_user.phone if current_user else '' }}"
+          />
+        </div>
+
+        <button type="submit" id="confirmBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          🔒 Confirm &amp; Generate E-Ticket
+        </button>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const CONVENIENCE_FEE = {{ convenience_fee }};
+  const SHOWTIME_ID = "{{ showtime.showtime_id }}";
+  const selectedSeats = new Map(); // code -> price
+
+  function toggleSeat(btn) {
+    const code = btn.dataset.code;
+    const price = Number(btn.dataset.price);
+
+    if (selectedSeats.has(code)) {
+      selectedSeats.delete(code);
+      btn.classList.remove("selected");
+    } else {
+      if (selectedSeats.size >= 8) {
+        showError("You can book up to 8 seats in a single transaction.");
+        return;
+      }
+      selectedSeats.set(code, price);
+      btn.classList.add("selected");
+    }
+    hideError();
+    renderSummary();
+  }
+
+  function clearSelection() {
+    document.querySelectorAll(".seat-btn.selected").forEach(b => b.classList.remove("selected"));
+    selectedSeats.clear();
+    renderSummary();
+  }
+
+  function smartPickSeats() {
+    const count = Number(document.getElementById("smartCount").value);
+    const tier = document.getElementById("smartTier").value;
+    clearSelection();
+
+    // Prefer center rows & center columns first
+    const rows = [...document.querySelectorAll(".seat-row")];
+    const matchingButtons = [];
+
+    rows.forEach(rowEl => {
+      const buttons = [...rowEl.querySelectorAll(`.seat-btn.tier-${tier}:not(:disabled)`)];
+      if (buttons.length >= count) {
+        // Find contiguous run closest to center (col 6-7)
+        for (let i = 0; i <= buttons.length - count; i++) {
+          const slice = buttons.slice(i, i + count);
+          const cols = slice.map(b => Number(b.dataset.col));
+          const isContiguous = cols.every((c, idx) => idx === 0 || c === cols[idx - 1] + 1);
+          if (isContiguous) {
+            const avgCol = cols.reduce((a, b) => a + b, 0) / count;
+            const centerDistance = Math.abs(avgCol - 6.5);
+            matchingButtons.push({ slice, centerDistance });
+          }
+        }
+      }
+    });
+
+    if (matchingButtons.length > 0) {
+      matchingButtons.sort((a, b) => a.centerDistance - b.centerDistance);
+      matchingButtons[0].slice.forEach(btn => {
+        selectedSeats.set(btn.dataset.code, Number(btn.dataset.price));
+        btn.classList.add("selected");
+      });
+      hideError();
+      renderSummary();
+      return;
+    }
+
+    // Fallback: pick any available seats in chosen tier
+    const fallback = [...document.querySelectorAll(`.seat-btn.tier-${tier}:not(:disabled)`)].slice(0, count);
+    if (fallback.length === count) {
+      fallback.forEach(btn => {
+        selectedSeats.set(btn.dataset.code, Number(btn.dataset.price));
+        btn.classList.add("selected");
+      });
+      hideError();
+      renderSummary();
+    } else {
+      showError(`Not enough available seats in the ${tier.toUpperCase()} tier for ${count} tickets.`);
+    }
+  }
+
+  function renderSummary() {
+    const badgesEl = document.getElementById("selectedBadges");
+    const codes = [...selectedSeats.keys()].sort();
+
+    if (codes.length === 0) {
+      badgesEl.innerHTML = '<span style="font-size:0.86rem;color:var(--text-muted);">Tap seats on the left to select</span>';
+    } else {
+      badgesEl.innerHTML = codes.map(c => `<span class="seat-chip">${c}</span>`).join("");
+    }
+
+    let subtotal = 0;
+    selectedSeats.forEach(price => { subtotal += price; });
+    const fee = codes.length * CONVENIENCE_FEE;
+    const total = subtotal + fee;
+
+    document.getElementById("ticketCount").textContent = codes.length;
+    document.getElementById("subtotalAmount").textContent = subtotal;
+    document.getElementById("feeAmount").textContent = fee;
+    document.getElementById("totalAmount").textContent = total;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("bookingError");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+
+  function hideError() {
+    const el = document.getElementById("bookingError");
+    el.style.display = "none";
+  }
+
+  async function submitBooking(event) {
+    event.preventDefault();
+    const seats = [...selectedSeats.keys()].sort();
+    if (seats.length === 0) {
+      showError("Please select at least one seat before confirming.");
+      return;
+    }
+
+    const btn = document.getElementById("confirmBtn");
+    btn.disabled = true;
+    btn.textContent = "Confirming & Notifying via AWS SNS...";
+    hideError();
+
+    try {
+      const response = await fetch("/api/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          showtime_id: SHOWTIME_ID,
+          seats: seats,
+          user_name: document.getElementById("userName").value,
+          user_email: document.getElementById("userEmail").value,
+          user_phone: document.getElementById("userPhone").value
+        })
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        showError(result.error || "Booking failed. Please try again.");
+        btn.disabled = false;
+        btn.textContent = "🔒 Confirm & Generate E-Ticket";
+        return;
+      }
+
+      window.location.href = result.redirect_url;
+    } catch (err) {
+      showError("Network error while confirming booking. Please try again.");
+      btn.disabled = false;
+      btn.textContent = "🔒 Confirm & Generate E-Ticket";
+    }
+  }
+</script>
+{% endblock %}

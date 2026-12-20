@@ -1,0 +1,464 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic — Book Smart Cinema Tickets{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hero {
+    padding: 36px 0 28px;
+  }
+
+  .hero-banner {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(125deg, #161b2e 0%, #1e132b 55%, #2c1022 100%);
+    padding: 40px;
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr;
+    gap: 28px;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(244, 63, 94, 0.18);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    margin-bottom: 16px;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    margin-bottom: 14px;
+  }
+
+  .hero p {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    max-width: 580px;
+    margin-bottom: 24px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hero-feature-card {
+    background: rgba(9, 11, 18, 0.55);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    backdrop-filter: blur(10px);
+  }
+
+  .feature-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .feature-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .feature-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+
+  /* Filter Bar */
+  .filter-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    margin-bottom: 28px;
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .input-field,
+  .select-field {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-field:focus,
+  .select-field:focus {
+    border-color: var(--accent);
+  }
+
+  /* Section Header */
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    gap: 12px;
+  }
+
+  .section-head h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+  }
+
+  .count-badge {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  /* Movies Grid */
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 22px;
+  }
+
+  .movie-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .movie-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--border-strong);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .poster-box {
+    position: relative;
+    height: 290px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .poster-box img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+
+  .poster-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.88) 100%);
+    z-index: 1;
+  }
+
+  .poster-top,
+  .poster-bottom {
+    position: relative;
+    z-index: 2;
+  }
+
+  .poster-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(9, 11, 18, 0.78);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    color: var(--gold);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .cert-pill {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .poster-title-art {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  }
+
+  .poster-sub {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    margin-top: 4px;
+  }
+
+  .card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .tag.status-upcoming {
+    color: var(--sky);
+    border-color: rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .card-desc {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .price-tag {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .price-tag strong {
+    color: var(--text-primary);
+    font-size: 1rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: var(--bg-secondary);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 920px) {
+    .hero-banner {
+      grid-template-columns: 1fr;
+      padding: 26px;
+    }
+    .filter-panel {
+      grid-template-columns: 1fr 1fr;
+    }
+    .filter-panel .search-wrap {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .filter-panel {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-banner">
+      <div>
+        <div class="hero-badge">⚡ Smart Seat Selection &bull; Instant AWS SNS E-Tickets</div>
+        <h1>Experience Cinema, Booked in Seconds.</h1>
+        <p>
+          Discover blockbusters, pick the best seats with real-time availability powered by
+          Amazon DynamoDB, and receive instant ticket alerts via Amazon SNS.
+        </p>
+        <div class="hero-actions">
+          {% if featured_movie %}
+            <a href="{{ url_for('movie_details', movie_id=featured_movie.movie_id) }}" class="btn btn-primary">
+              🎟️ Book {{ featured_movie.title }}
+            </a>
+          {% endif %}
+          <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary">
+            📋 View My Tickets
+          </a>
+        </div>
+      </div>
+
+      {% if featured_movie %}
+      <div class="hero-feature-card">
+        <div class="feature-label">★ Top Pick Today</div>
+        <div class="feature-title">{{ featured_movie.title }}</div>
+        <div class="feature-meta">
+          <span>⭐ {{ featured_movie.rating }}/10</span>
+          <span>• {{ featured_movie.genre }}</span>
+          <span>• {{ featured_movie.language }}</span>
+          <span>• {{ featured_movie.duration_mins }} mins</span>
+        </div>
+        <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:16px;">
+          {{ featured_movie.description[:140] }}...
+        </p>
+        <a href="{{ url_for('movie_details', movie_id=featured_movie.movie_id) }}" class="btn btn-secondary btn-sm" style="width:100%;">
+          Check Showtimes →
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="container">
+  <form class="filter-panel" method="GET" action="{{ url_for('index') }}" id="filterForm">
+    <div class="search-wrap">
+      <input
+        type="text"
+        name="q"
+        class="input-field"
+        placeholder="🔍 Search movies by title or genre..."
+        value="{{ search_query }}"
+      />
+    </div>
+
+    <select name="genre" class="select-field" onchange="this.form.submit()">
+      <option value="All" {% if selected_genre == 'All' %}selected{% endif %}>All Genres</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="language" class="select-field" onchange="this.form.submit()">
+      <option value="All" {% if selected_language == 'All' %}selected{% endif %}>All Languages</option>
+      {% for lang in languages %}
+        <option value="{{ lang }}" {% if selected_language == lang %}selected{% endif %}>{{ lang }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="status" class="select-field" onchange="this.form.submit()">
+      <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Releases</option>
+      <option value="now_showing" {% if selected_status == 'now_showing' %}selected{% endif %}>Now Showing</option>
+      <option value="coming_soon" {% if selected_status == 'coming_soon' %}selected{% endif %}>Coming Soon</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+
+  <div class="section-head">
+    <h2>Now Showing &amp; Upcoming</h2>
+    <span class="count-badge">Showing {{ movies|length }} movie(s)</span>
+  </div>
+
+  {% if movies %}
+    <div class="movies-grid">
+      {% for movie in movies %}
+        {% set colors = (movie.poster_color or '#1e1b4b,#312e81,#4338ca').split(',') %}
+        <article class="movie-card">
+          <div class="poster-box" style="background: linear-gradient(145deg, {{ colors[0] }}, {{ colors[1] }}, {{ colors[2] if colors|length > 2 else colors[1] }});">
+            {% if movie.poster_url %}
+              <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" onerror="this.style.display='none'" />
+            {% endif %}
+            <div class="poster-overlay"></div>
+
+            <div class="poster-top">
+              <span class="rating-pill">★ {{ movie.rating }}</span>
+              <span class="cert-pill">{{ movie.certificate }}</span>
+            </div>
+
+            <div class="poster-bottom">
+              <div class="poster-title-art">{{ movie.title }}</div>
+              <div class="poster-sub">{{ movie.language }} &bull; {{ movie.duration_mins }}m</div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="tags-row">
+              <span class="tag">{{ movie.genre }}</span>
+              {% if movie.status == 'coming_soon' %}
+                <span class="tag status-upcoming">Coming Soon</span>
+              {% else %}
+                <span class="tag">In Cinemas</span>
+              {% endif %}
+            </div>
+
+            <p class="card-desc">{{ movie.description }}</p>
+
+            <div class="card-footer">
+              <div class="price-tag">From <strong>₹{{ movie.base_price }}</strong></div>
+              <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="btn btn-primary btn-sm">
+                Book Now
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No movies match your filter</h3>
+      <p style="margin:10px 0 18px;">Try clearing your search or seeding sample movies from the Admin panel.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset Filters</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

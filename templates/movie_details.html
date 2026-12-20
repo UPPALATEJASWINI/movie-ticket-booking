@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} — Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .breadcrumb {
+    padding: 20px 0 12px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+  .breadcrumb a:hover {
+    color: var(--text-primary);
+  }
+
+  .movie-hero {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 28px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow);
+  }
+
+  .detail-poster {
+    height: 390px;
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+  }
+
+  .detail-poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .detail-poster-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(9, 11, 18, 0.2), rgba(9, 11, 18, 0.88));
+  }
+
+  .detail-poster > *:not(img):not(.detail-poster-overlay) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .movie-info h1 {
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .chip.gold {
+    color: var(--gold);
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.08);
+  }
+
+  .synopsis {
+    color: var(--text-secondary);
+    font-size: 0.98rem;
+    margin-bottom: 20px;
+    max-width: 720px;
+  }
+
+  .credits-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+
+  .credit-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .credit-value {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  /* Showtimes Section */
+  .showtimes-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .date-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .date-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .date-pill.active,
+  .date-pill:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .showtime-list {
+    display: grid;
+    gap: 14px;
+  }
+
+  .showtime-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .showtime-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .theater-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .theater-sub {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+  }
+
+  .showtime-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .tier-prices {
+    display: flex;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .tier-box {
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .tier-box strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+  }
+
+  .seats-left {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--emerald);
+  }
+
+  .seats-left.low {
+    color: var(--gold);
+  }
+
+  @media (max-width: 780px) {
+    .movie-hero {
+      grid-template-columns: 1fr;
+    }
+    .detail-poster {
+      height: 260px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set colors = (movie.poster_color or '#1e1b4b,#312e81,#4338ca').split(',') %}
+<div class="container">
+  <div class="breadcrumb">
+    <a href="{{ url_for('index') }}">← Back to Movies</a>
+  </div>
+
+  <section class="movie-hero">
+    <div class="detail-poster" style="background: linear-gradient(145deg, {{ colors[0] }}, {{ colors[1] }}, {{ colors[2] if colors|length > 2 else colors[1] }});">
+      {% if movie.poster_url %}
+        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" onerror="this.style.display='none'" />
+      {% endif %}
+      <div class="detail-poster-overlay"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="chip gold">★ {{ movie.rating }}/10</span>
+        <span class="chip">{{ movie.certificate }}</span>
+      </div>
+      <div>
+        <div style="font-size:1.5rem;font-weight:800;line-height:1.15;">{{ movie.title }}</div>
+        <div style="font-size:0.85rem;color:#cbd5e1;margin-top:4px;">{{ movie.genre }} &bull; {{ movie.language }}</div>
+      </div>
+    </div>
+
+    <div class="movie-info">
+      <h1>{{ movie.title }}</h1>
+      <div class="meta-chips">
+        <span class="chip gold">★ {{ movie.rating }} Rating</span>
+        <span class="chip">🎭 {{ movie.genre }}</span>
+        <span class="chip">🗣️ {{ movie.language }}</span>
+        <span class="chip">⏱️ {{ movie.duration_mins }} mins</span>
+        <span class="chip">📅 Release: {{ movie.release_date }}</span>
+      </div>
+
+      <p class="synopsis">{{ movie.description }}</p>
+
+      <div class="credits-grid">
+        <div>
+          <div class="credit-label">Director</div>
+          <div class="credit-value">{{ movie.director }}</div>
+        </div>
+        <div>
+          <div class="credit-label">Starring Cast</div>
+          <div class="credit-value">{{ movie.cast | join(', ') }}</div>
+        </div>
+        <div>
+          <div class="credit-label">Starting Price</div>
+          <div class="credit-value">₹{{ movie.base_price }} onwards</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="showtimes-head">
+      <h2>Select Theater &amp; Showtime</h2>
+      <div class="date-pills" id="dateFilterPills">
+        <button class="date-pill active" onclick="filterByDate('all', this)">All Dates</button>
+      </div>
+    </div>
+
+    {% if showtimes %}
+      <div class="showtime-list" id="showtimeList">
+        {% for s in showtimes %}
+          <div class="showtime-card" data-date="{{ s.show_date }}">
+            <div>
+              <div class="theater-name">{{ s.theater_name }}</div>
+              <div class="theater-sub">
+                📍 {{ s.location }} &bull; {{ s.screen_name }} &bull;
+                <span style="color:var(--sky);font-weight:600;">{{ s.format }}</span>
+              </div>
+              <div style="margin-top:6px;font-size:0.86rem;color:var(--text-primary);font-weight:600;">
+                📅 {{ s.show_date }} &nbsp;|&nbsp; 🕒 {{ s.show_time }}
+              </div>
+            </div>
+
+            <div class="showtime-right">
+              <div class="tier-prices">
+                <div class="tier-box">Classic<strong>₹{{ s.price_classic }}</strong></div>
+                <div class="tier-box">Premium<strong>₹{{ s.price_premium }}</strong></div>
+                <div class="tier-box">VIP<strong>₹{{ s.price_vip }}</strong></div>
+              </div>
+
+              <div style="text-align:right;">
+                <div class="seats-left {% if s.available_seats < 20 %}low{% endif %}">
+                  {{ s.available_seats }}/{{ s.total_seats }} seats left
+                </div>
+                <a href="{{ url_for('book_seats', showtime_id=s.showtime_id) }}" class="btn btn-primary btn-sm" style="margin-top:6px;">
+                  Select Seats →
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="padding:36px;text-align:center;background:var(--bg-secondary);border-radius:var(--radius-md);border:1px dashed var(--border-strong);color:var(--text-secondary);">
+        No showtimes scheduled for this movie yet. Add a showtime from the <a href="{{ url_for('admin_dashboard') }}" style="color:var(--accent);text-decoration:underline;">Admin Panel</a>.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function initDatePills() {
+    const cards = document.querySelectorAll(".showtime-card");
+    const container = document.getElementById("dateFilterPills");
+    if (!container || cards.length === 0) return;
+
+    const dates = [...new Set([...cards].map(c => c.dataset.date))];
+    dates.forEach(date => {
+      const btn = document.createElement("button");
+      btn.className = "date-pill";
+      btn.textContent = date;
+      btn.onclick = () => filterByDate(date, btn);
+      container.appendChild(btn);
+    });
+  })();
+
+  function filterByDate(date, btnEl) {
+    document.querySelectorAll(".date-pill").forEach(p => p.classList.remove("active"));
+    btnEl.classList.add("active");
+    document.querySelectorAll(".showtime-card").forEach(card => {
+      card.style.display = (date === "all" || card.dataset.date === date) ? "flex" : "none";
+    });
+  }
+</script>
+{% endblock %}

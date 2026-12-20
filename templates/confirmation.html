@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}E-Ticket {{ booking.booking_id }} — Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ticket-wrap {
+    max-width: 720px;
+    margin: 38px auto 0;
+  }
+
+  .status-banner {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .check-circle {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+    background: rgba(16, 185, 129, 0.16);
+    border: 2px solid var(--emerald);
+    color: var(--emerald);
+  }
+
+  .ticket-card {
+    background: linear-gradient(155deg, #171d32 0%, #101423 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .ticket-top {
+    padding: 28px;
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(56, 189, 248, 0.12));
+    border-bottom: 2px dashed rgba(255, 255, 255, 0.15);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .booking-id-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(9, 11, 18, 0.68);
+    border: 1px solid var(--border-strong);
+    font-family: monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .ticket-body {
+    padding: 28px;
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .detail-label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .detail-val {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .qr-box {
+    background: #fff;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    text-align: center;
+    color: #090b12;
+  }
+
+  .qr-caption {
+    margin-top: 8px;
+    font-family: monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .ticket-footer {
+    padding: 18px 28px;
+    background: rgba(0, 0, 0, 0.25);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+  }
+
+  .actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 680px) {
+    .ticket-body {
+      grid-template-columns: 1fr;
+    }
+    .qr-box {
+      max-width: 210px;
+      margin: 0 auto;
+    }
+  }
+
+  @media print {
+    .navbar, footer, .actions-row {
+      display: none !important;
+    }
+    body {
+      background: #fff;
+      color: #000;
+    }
+    .ticket-card {
+      box-shadow: none;
+      border: 1px solid #ccc;
+      color: #000;
+      background: #fff;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="ticket-wrap">
+    <div class="status-banner">
+      <div class="check-circle">{% if booking.payment_status == 'CANCELLED' %}✕{% else %}✓{% endif %}</div>
+      <h1 style="font-size:1.75rem;font-weight:800;">
+        {% if booking.payment_status == 'CANCELLED' %}Booking Cancelled{% else %}Booking Confirmed!{% endif %}
+      </h1>
+      <p style="color:var(--text-secondary);font-size:0.95rem;margin-top:6px;">
+        {% if booking.sns_notified %}
+          Amazon SNS notification dispatched for {{ booking.user_email }}.
+        {% else %}
+          Your digital e-ticket is ready below (configure Amazon SNS Topic ARN to dispatch live emails/SMS).
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="ticket-card">
+      <div class="ticket-top">
+        <div>
+          <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-secondary);">Movie Magic E-Ticket</div>
+          <h2 style="font-size:1.5rem;font-weight:800;margin-top:2px;">{{ booking.movie_title }}</h2>
+          <div style="font-size:0.86rem;color:var(--sky);font-weight:600;">{{ booking.format }} &bull; {{ booking.screen_name }}</div>
+        </div>
+        <div class="booking-id-pill">{{ booking.booking_id }}</div>
+      </div>
+
+      <div class="ticket-body">
+        <div class="detail-grid">
+          <div>
+            <div class="detail-label">Theater</div>
+            <div class="detail-val">{{ booking.theater_name }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Date &amp; Time</div>
+            <div class="detail-val">{{ booking.show_date }} &bull; {{ booking.show_time }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Seats ({{ booking.seat_count }})</div>
+            <div class="detail-val" style="color:var(--accent);">{{ booking.seats | join(', ') }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Total Paid</div>
+            <div class="detail-val">₹{{ booking.total_amount }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Booked By</div>
+            <div class="detail-val">{{ booking.user_name }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Status</div>
+            <div class="detail-val" style="color:{% if booking.payment_status == 'CONFIRMED' %}var(--emerald){% else %}#fca5a5{% endif %};">
+              {{ booking.payment_status }}
+            </div>
+          </div>
+        </div>
+
+        <div class="qr-box">
+          <svg id="ticketQrSvg" width="140" height="140" viewBox="0 0 21 21" aria-label="Ticket Pass Code"></svg>
+          <div class="qr-caption">{{ booking.booking_id }}</div>
+        </div>
+      </div>
+
+      <div class="ticket-footer">
+        <span>📧 {{ booking.user_email }}</span>
+        <span>📞 {{ booking.user_phone }}</span>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button onclick="window.print()" class="btn btn-secondary">🖨️ Print / Save PDF</button>
+      <a href="{{ url_for('my_bookings', email=booking.user_email) }}" class="btn btn-secondary">📋 Manage My Bookings</a>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">🎬 Book Another Movie</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function renderDeterministicPassPattern() {
+    const svg = document.getElementById("ticketQrSvg");
+    const seedStr = "{{ booking.booking_id }}";
+    let hash = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      hash ^= seedStr.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    const size = 21;
+    let html = '<rect width="21" height="21" fill="#ffffff"/>';
+
+    function drawFinder(ox, oy) {
+      html += `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#090b12"/>`;
+      html += `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" fill="#ffffff"/>`;
+      html += `<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" fill="#090b12"/>`;
+    }
+    drawFinder(0, 0);
+    drawFinder(14, 0);
+    drawFinder(0, 14);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const inFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+        if (inFinder) continue;
+        hash = Math.imul(hash ^ (x * 31 + y * 17), 16777619);
+        if ((hash >>> 0) % 2 === 0) {
+          html += `<rect x="${x}" y="${y}" width="1" height="1" fill="#090b12"/>`;
+        }
+      }
+    }
+    svg.innerHTML = html;
+  })();
+</script>
+{% endblock %}

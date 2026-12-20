@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-head {
+    padding: 28px 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .lookup-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    max-width: 500px;
+    width: 100%;
+  }
+
+  .lookup-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .lookup-input:focus {
+    border-color: var(--accent);
+  }
+
+  .bookings-list {
+    display: grid;
+    gap: 16px;
+  }
+
+  .booking-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .status-pill.CONFIRMED {
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .status-pill.CANCELLED {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .booking-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .empty-box {
+    text-align: center;
+    padding: 54px 20px;
+    background: var(--bg-secondary);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div>
+      <h1 style="font-size:1.75rem;font-weight:800;">My Bookings</h1>
+      <p style="color:var(--text-secondary);font-size:0.92rem;">Track your e-tickets or cancel reservations anytime.</p>
+    </div>
+
+    <form class="lookup-form" method="GET" action="{{ url_for('my_bookings') }}">
+      <input
+        type="email"
+        name="email"
+        class="lookup-input"
+        placeholder="Enter email to find tickets..."
+        value="{{ lookup_email }}"
+        required
+      />
+      <button type="submit" class="btn btn-primary">Find Tickets</button>
+    </form>
+  </div>
+
+  {% if bookings %}
+    <div class="bookings-list">
+      {% for b in bookings %}
+        <div class="booking-card" id="booking-{{ b.booking_id }}">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <span style="font-family:monospace;font-weight:700;color:var(--gold);">{{ b.booking_id }}</span>
+              <span class="status-pill {{ b.payment_status }}" id="status-{{ b.booking_id }}">{{ b.payment_status }}</span>
+            </div>
+            <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:4px;">{{ b.movie_title }}</h3>
+            <div style="font-size:0.88rem;color:var(--text-secondary);">
+              🏛️ {{ b.theater_name }} ({{ b.screen_name }}) &bull; 📅 {{ b.show_date }} at 🕒 {{ b.show_time }}
+            </div>
+            <div style="font-size:0.88rem;margin-top:6px;">
+              Seats: <strong style="color:var(--accent);">{{ b.seats | join(', ') }}</strong>
+              &nbsp;|&nbsp; Total: <strong>₹{{ b.total_amount }}</strong>
+            </div>
+          </div>
+
+          <div class="booking-actions">
+            <a href="{{ url_for('confirmation', booking_id=b.booking_id) }}" class="btn btn-secondary btn-sm">
+              🎟️ View E-Ticket
+            </a>
+            {% if b.payment_status == 'CONFIRMED' %}
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                onclick="cancelBooking('{{ b.booking_id }}', this)"
+              >
+                Cancel Ticket
+              </button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-box">
+      {% if lookup_email %}
+        <h3>No bookings found for {{ lookup_email }}</h3>
+        <p style="margin:10px 0 18px;">Book a movie seat to see your digital ticket pass here.</p>
+      {% else %}
+        <h3>Lookup your tickets</h3>
+        <p style="margin:10px 0 18px;">Sign in or enter the email address you used during checkout.</p>
+      {% endif %}
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Movies</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function cancelBooking(bookingId, btn) {
+    if (!confirm(`Cancel booking ${bookingId} and release the reserved seats?`)) return;
+
+    btn.disabled = true;
+    btn.textContent = "Cancelling...";
+
+    try {
+      const resp = await fetch(`/api/cancel/${bookingId}`, { method: "POST" });
+      const data = await resp.json();
+
+      if (!resp.ok || !data.success) {
+        alert(data.error || "Could not cancel booking.");
+        btn.disabled = false;
+        btn.textContent = "Cancel Ticket";
+        return;
+      }
+
+      const statusEl = document.getElementById(`status-${bookingId}`);
+      if (statusEl) {
+        statusEl.textContent = "CANCELLED";
+        statusEl.className = "status-pill CANCELLED";
+      }
+      btn.remove();
+    } catch (err) {
+      alert("Network error while cancelling ticket.");
+      btn.disabled = false;
+      btn.textContent = "Cancel Ticket";
+    }
+  }
+</script>
+{% endblock %}

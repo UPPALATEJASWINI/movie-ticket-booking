@@ -1,0 +1,35 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment Variables & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Node / Frontend
+node_modules/
+
+# Build, Distribution & Cache
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
